@@ -46,6 +46,8 @@ table{width:100%;border-collapse:collapse;font-size:11px}th,td{border-bottom:1px
 @media(min-width:700px){.daymodal-backdrop{align-items:center}.daymodal{border-radius:20px}}
 
 .date-input-wrap{display:flex;gap:6px;align-items:stretch}.date-input-wrap input{flex:1}.date-picker-btn{width:48px;padding:0;font-size:18px}.jalali-picker{max-width:620px}.picker-grid{margin-top:12px}.picker-grid .day{min-height:64px;cursor:pointer}.picker-grid .day:hover{transform:translateY(-1px);box-shadow:0 5px 16px rgba(0,0,0,.12)}.picker-grid .selected{outline:2px solid var(--primary);outline-offset:-2px}.picker-grid .today{border-width:2px}
+.existing-list button.sel{background:var(--primary);color:#fff}.hint{font-size:10px;color:var(--muted);margin-top:4px;min-height:12px}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--header);color:#fff;padding:10px 18px;border-radius:12px;z-index:100;font-size:13px;box-shadow:0 6px 20px #0004;opacity:0;transition:opacity .2s;pointer-events:none}.toast.show{opacity:1}
 </style></head>
 <body>
 <header><h1 id="appTitle">دفتر کار من</h1><div class="sub" id="appSub">ثبت کارکرد، درآمد و دریافتی‌ها</div></header>
@@ -72,8 +74,8 @@ table{width:100%;border-collapse:collapse;font-size:11px}th,td{border-bottom:1px
 <div><label>محل کار</label><input id="fplace" placeholder="مثلاً پروژه کابینت"></div>
 <div><label>ساعت شروع کار (اختیاری)</label><input id="fstart" type="time" oninput="autoCalcHours('fstart','fend','fhours')"></div>
 <div><label>ساعت پایان کار (اختیاری)</label><input id="fend" type="time" oninput="autoCalcHours('fstart','fend','fhours')"></div>
-<div><label>ساعت کار</label><input id="fhours" type="number" min="0" step=".25" placeholder="8"></div>
-<div><label>درآمد کار</label><input id="fincome" type="number" min="0" step="1" placeholder="تومان"></div>
+<div><label>ساعت کار</label><input id="fhours" type="number" min="0" step=".25" placeholder="8" oninput="autoIncome('fhours')"></div>
+<div><label>درآمد کار</label><input id="fincome" type="number" min="0" step="1" placeholder="تومان"><div class="hint" id="fincomeHint"></div></div>
 <div><label>دریافتی / واریزی</label><input id="fpayment" type="number" min="0" step="1" placeholder="تومان"></div>
 <div><label>یادداشت</label><input id="fnote" placeholder="اختیاری"></div>
 </div>
@@ -104,6 +106,11 @@ table{width:100%;border-collapse:collapse;font-size:11px}th,td{border-bottom:1px
 <select id="workspaceSelect" onchange="switchWorkspace(this.value)"></select>
 <div class="actions" style="margin-top:10px"><button class="secondary" onclick="addWorkspace()">＋ کارفرمای جدید</button><button class="secondary" onclick="renameWorkspace()">ویرایش نام</button><button class="danger" onclick="deleteWorkspace()">حذف این کارفرما</button></div>
 </div>
+<div class="card"><div class="sectiontitle">حقوق (برای کارفرما/پروژه فعال)</div>
+<p class="muted">یکی از دو فیلد را بنویس، دیگری خودکار پر می‌شود (ماه = ۳۰ روز). ۸ ساعت کار = ۱ روز و هر ۶ ساعت اضافه‌کار = ۱ روز. درآمد از ۱۰٬۰۰۰ تومان به بالا به پایین رند می‌شود.</p>
+<div class="grid"><div><label>حقوق روزانه (تومان)</label><input id="wDaily" type="number" min="0" step="1000" inputmode="numeric" oninput="wageSync('d')"></div><div><label>حقوق ماهانه (تومان)</label><input id="wMonthly" type="number" min="0" step="1000" inputmode="numeric" oninput="wageSync('m')"></div></div>
+<div class="muted" id="wHint" style="margin-top:8px"></div>
+<div class="actions"><button onclick="saveWage()">ذخیره حقوق</button></div></div>
 <div class="card"><div class="sectiontitle">تنظیمات ظاهری</div>
 <div><label>نام دفتر</label><input id="appName" placeholder="دفتر کار من"></div>
 <div style="margin-top:12px"><label>انتخاب تم</label><div class="theme-grid">
@@ -147,14 +154,15 @@ table{width:100%;border-collapse:collapse;font-size:11px}th,td{border-bottom:1px
       <div><label>محل کار</label><input id="mplace" placeholder="مثلاً پروژه کابینت"></div>
       <div><label>ساعت شروع کار (اختیاری)</label><input id="mstart" type="time" oninput="autoCalcHours('mstart','mend','mhours')"></div>
       <div><label>ساعت پایان کار (اختیاری)</label><input id="mend" type="time" oninput="autoCalcHours('mstart','mend','mhours')"></div>
-      <div><label>ساعت کار</label><input id="mhours" type="number" min="0" step=".25" placeholder="8"></div>
-      <div><label>درآمد کار</label><input id="mincome" type="number" min="0" step="1" placeholder="تومان"></div>
+      <div><label>ساعت کار</label><input id="mhours" type="number" min="0" step=".25" placeholder="8" oninput="autoIncome('mhours')"></div>
+      <div><label>درآمد کار</label><input id="mincome" type="number" min="0" step="1" placeholder="تومان"><div class="hint" id="mincomeHint"></div></div>
       <div><label>دریافتی / واریزی</label><input id="mpayment" type="number" min="0" step="1" placeholder="تومان"></div>
       <div><label>توضیح کوتاه</label><input id="mnote" placeholder="مثلاً نصب کابینت"></div>
     </div>
     <div class="actions">
       <button onclick="saveDayModal()">ذخیره</button>
       <button class="secondary" onclick="newDayModalEntry()">＋ ثبت مورد جدید</button>
+      <button class="danger hidden" id="dayDeleteBtn" onclick="deleteDayModal()">حذف این مورد</button>
       <button class="secondary" onclick="closeDayModal()">بستن</button>
     </div>
   </div>
@@ -207,18 +215,18 @@ function jalaliMonthName(y,m){return ['','فروردین','اردیبهشت','خ
 function currentJ(){let j=gregorianToJalali(new Date().getFullYear(),new Date().getMonth()+1,new Date().getDate());return {y:j[0],m:j[1]}}
 let view=currentJ();
 function show(id){document.querySelectorAll('main section').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');document.querySelectorAll('.bottom-inner button').forEach(x=>x.classList.toggle('active',x.dataset.s===id));if(id==='home')renderHome();if(id==='calendar')renderCalendar();if(id==='entries')renderEntries();if(id==='reports')report('month');if(id==='settings'){ $('appName').value=settings.name||'دفتر کار من';applyTheme();renderWorkspaceUI();}}
-function newEntry(date=today()){edit=null;$('formTitle').textContent='ثبت روز کاری';$('fdateIso').value=date;$('fdate').value=fmt(date);$('fplace').value='';$('fstart').value='';$('fend').value='';$('fhours').value='';$('fincome').value='';$('fpayment').value='';$('fnote').value='';show('entries');window.scrollTo({top:0,behavior:'smooth'})}
+function newEntry(date=today()){edit=null;$('formTitle').textContent='ثبت روز کاری';$('fdateIso').value=date;$('fdate').value=fmt(date);$('fplace').value='';$('fstart').value='';$('fend').value='';$('fhours').value='';$('fincome').value='';$('fpayment').value='';$('fnote').value='';$('fincomeHint').textContent='';show('entries');window.scrollTo({top:0,behavior:'smooth'})}
 function resetForm(){newEntry($('fdateIso').value||today())}
-function autoCalcHours(startId,endId,hoursId){let s=$(startId).value,e=$(endId).value;if(!s||!e)return;let[sh,sm]=s.split(':').map(Number),[eh,em]=e.split(':').map(Number);let mins=(eh*60+em)-(sh*60+sm);if(mins<0)mins+=24*60;$(hoursId).value=Math.round((mins/60)*100)/100}
-function saveEntry(){let iso=jToIso($('fdate').value)||$('fdateIso').value||today();if(!iso){alert('تاریخ شمسی معتبر نیست. نمونه: ۱۴۰۵/۰۶/۱۴');return}let e={id:edit||Date.now().toString(),date:iso,place:$('fplace').value.trim(),start:$('fstart').value||'',end:$('fend').value||'',hours:+$('fhours').value||0,income:+$('fincome').value||0,payment:+$('fpayment').value||0,note:$('fnote').value.trim()};if(edit)db=db.map(x=>x.id===edit?e:x);else db.push(e);save();renderAll();alert('ثبت شد')}
-function editEntry(id){let x=db.find(e=>e.id===id);if(!x)return;edit=id;$('formTitle').textContent='ویرایش روز کاری';$('fdateIso').value=x.date;$('fdate').value=fmt(x.date);$('fplace').value=x.place;$('fstart').value=x.start||'';$('fend').value=x.end||'';$('fhours').value=x.hours;$('fincome').value=x.income;$('fpayment').value=x.payment;$('fnote').value=x.note;show('entries');window.scrollTo({top:0,behavior:'smooth'})}
+function autoCalcHours(startId,endId,hoursId){let s=$(startId).value,e=$(endId).value;if(!s||!e)return;let[sh,sm]=s.split(':').map(Number),[eh,em]=e.split(':').map(Number);let mins=(eh*60+em)-(sh*60+sm);if(mins<0)mins+=24*60;$(hoursId).value=Math.round((mins/60)*100)/100;autoIncome(hoursId)}
+function saveEntry(){let iso=jToIso($('fdate').value)||$('fdateIso').value||today();if(!iso){alert('تاریخ شمسی معتبر نیست. نمونه: ۱۴۰۵/۰۶/۱۴');return}let e={id:edit||Date.now().toString(),date:iso,place:$('fplace').value.trim(),start:$('fstart').value||'',end:$('fend').value||'',hours:+$('fhours').value||0,income:+$('fincome').value||0,payment:+$('fpayment').value||0,note:$('fnote').value.trim()};if(edit)db=db.map(x=>x.id===edit?e:x);else db.push(e);save();renderAll();toast('ثبت شد')}
+function editEntry(id){let x=db.find(e=>e.id===id);if(!x)return;edit=id;$('formTitle').textContent='ویرایش روز کاری';$('fdateIso').value=x.date;$('fdate').value=fmt(x.date);$('fplace').value=x.place;$('fstart').value=x.start||'';$('fend').value=x.end||'';$('fhours').value=x.hours;$('fincome').value=x.income;$('fpayment').value=x.payment;$('fnote').value=x.note;$('fincomeHint').textContent='';show('entries');window.scrollTo({top:0,behavior:'smooth'})}
 function del(id){if(confirm('این رکورد حذف شود؟')){db=db.filter(x=>x.id!==id);save();renderAll()}}
 function renderEntries(){let q=($('search')?.value||'').toLowerCase().trim(),from=jToIso($('fromDate')?.value||''),to=jToIso($('toDate')?.value||''),a=[...db].sort((x,y)=>y.date.localeCompare(x.date));if(q)a=a.filter(x=>(x.place+' '+x.note).toLowerCase().includes(q));if(from)a=a.filter(x=>x.date>=from);if(to)a=a.filter(x=>x.date<=to);if(!a.length){$('entriesList').innerHTML='<div class="empty">موردی پیدا نشد.</div>';return}$('entriesList').innerHTML=a.map(x=>`<div class="item"><div class="itemhead"><b>${fmt(x.date)}</b><span class="badge">${escapeHtml(x.place||'بدون محل')}</span></div><div class="muted">${x.start&&x.end?`${x.start} تا ${x.end} · `:''}${fa(x.hours)} ساعت · درآمد <span class="money">${money(x.income)}</span> · دریافتی ${money(x.payment)}</div>${x.note?`<div style="margin-top:5px">${escapeHtml(x.note)}</div>`:''}<div class="actions"><button onclick="editEntry('${x.id}')">ویرایش</button><button class="danger" onclick="del('${x.id}')">حذف</button></div></div>`).join('')}
 function clearFilters(){if($('search'))$('search').value='';if($('fromDate'))$('fromDate').value='';if($('toDate'))$('toDate').value='';renderEntries()}
 function monthDays(y,m){let a=jalaliToGregorian(y,m,1);let n=addMonth(y,m,1);let b=jalaliToGregorian(n.y,n.m,1);return Math.round((new Date(b[0],b[1]-1,b[2])-new Date(a[0],a[1]-1,a[2]))/86400000)}
 function addMonth(y,m,n){let idx=y*12+(m-1)+n;return {y:Math.floor(idx/12),m:idx%12+1}}
 function jalaliWeekday(y,m,d){let g=jalaliToGregorian(y,m,d),dt=new Date(g[0],g[1]-1,g[2]);return (dt.getDay()+1)%7} // 0=شنبه ... 6=جمعه
-function renderCalendar(){let y=view.y,m=view.m;$('monthTitle').textContent=jalaliMonthName(y,m);if($('jumpYear'))$('jumpYear').value=faY(y);if($('jumpMonth'))$('jumpMonth').innerHTML=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'].map((x,i)=>`<option value="${i+1}" ${i+1===m?'selected':''}>${x}</option>`).join('');let names=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];let out=names.map(x=>`<div class="dow">${x}</div>`).join('');let first=jalaliWeekday(y,m,1),days=monthDays(y,m);for(let i=0;i<first;i++)out+='<div></div>';let totalHours=0,totalIncome=0,count=0;for(let n=1;n<=days;n++){let g=jalaliToGregorian(y,m,n),s=`${g[0]}-${pad(g[1])}-${pad(g[2])}`,a=db.filter(x=>x.date===s);if(a.length){count++;totalHours+=sum(a,'hours');totalIncome+=sum(a,'income')}let desc=a.map(x=>x.note||x.place||'ثبت کاری').filter(Boolean)[0]||'';out+=`<div class="day ${s===today()?'today ':''}${a.length?'has ':''}${[5,6].includes(jalaliWeekday(y,m,n))?'weekend':''}" onclick="openDay('${s}')" title="${a.length?'برای مشاهده یا ویرایش بزنید':'برای ثبت کار بزنید'}"><div class="num">${fa(n)}</div>${a.length?`<div class="mini"><div class="workline"><span class="dot"></span>${fa(sum(a,'hours'))} ساعت</div><div class="moneyline">درآمد: ${money(sum(a,'income'))}</div><div class="desc">${escapeHtml(desc)}</div></div>`:`<div class="mini"><div class="moneyline">＋ ثبت کار</div></div>`}</div>`}$('calendarGrid').innerHTML=out;$('monthSummary').textContent=`${fa(count)} روز ثبت‌شده · ${fa(totalHours)} ساعت · ${money(totalIncome)} درآمد`}
+function renderCalendar(){let y=view.y,m=view.m;$('monthTitle').textContent=jalaliMonthName(y,m);if($('jumpYear'))$('jumpYear').value=faY(y);if($('jumpMonth'))$('jumpMonth').innerHTML=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'].map((x,i)=>`<option value="${i+1}" ${i+1===m?'selected':''}>${x}</option>`).join('');let names=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];let out=names.map(x=>`<div class="dow">${x}</div>`).join('');let first=jalaliWeekday(y,m,1),days=monthDays(y,m);for(let i=0;i<first;i++)out+='<div></div>';let totalHours=0,totalIncome=0,count=0;for(let n=1;n<=days;n++){let g=jalaliToGregorian(y,m,n),s=`${g[0]}-${pad(g[1])}-${pad(g[2])}`,a=db.filter(x=>x.date===s);if(a.length){count++;totalHours+=sum(a,'hours');totalIncome+=sum(a,'income')}let desc=a.map(x=>x.note||x.place||'ثبت کاری').filter(Boolean)[0]||'';out+=`<div class="day ${s===today()?'today ':''}${a.length?'has ':''}${[5,6].includes(jalaliWeekday(y,m,n))?'weekend':''}" onclick="openDay('${s}')" title="${a.length?'برای مشاهده یا ویرایش بزنید':'برای ثبت کار بزنید'}"><div class="num">${fa(n)}</div>${a.length?`<div class="mini"><div class="workline"><span class="dot"></span>${fa(sum(a,'hours'))} ساعت${a.length>1?' · '+fa(a.length)+' مورد':''}</div><div class="moneyline">درآمد: ${money(sum(a,'income'))}</div><div class="desc">${escapeHtml(desc)}</div></div>`:`<div class="mini"><div class="moneyline">＋ ثبت کار</div></div>`}</div>`}$('calendarGrid').innerHTML=out;$('monthSummary').textContent=`${fa(count)} روز ثبت‌شده · ${fa(totalHours)} ساعت · ${money(totalIncome)} درآمد`}
 
 let modalDate='', modalEdit=null;
 function openDay(iso){
@@ -234,26 +242,36 @@ function openDay(iso){
 function renderDayModalList(){
   let a=db.filter(e=>e.date===modalDate);
   $('dayExisting').innerHTML=a.length
-    ? a.map((e,i)=>`<button class="secondary" onclick="selectDayModal('${e.id}')">${fa(i+1)} · ${escapeHtml(e.place||'بدون محل')} · ${fa(e.hours||0)}ساعت${e.start&&e.end?` (${e.start}-${e.end})`:''}</button>`).join('')
+    ? a.map((e,i)=>`<button class="secondary ${e.id===modalEdit?'sel':''}" onclick="selectDayModal('${e.id}')">${fa(i+1)} · ${escapeHtml(e.place||'بدون محل')} · ${fa(e.hours||0)}ساعت${e.start&&e.end?` (${e.start}-${e.end})`:''}</button>`).join('')
     : '<span class="muted">برای این روز هنوز کاری ثبت نشده است.</span>';
+  $('dayDeleteBtn').classList.toggle('hidden',!modalEdit);
 }
 function clearDayModalFields(){
   modalEdit=null;
-  $('mplace').value='';$('mstart').value='';$('mend').value='';$('mhours').value='';$('mincome').value='';$('mpayment').value='';$('mnote').value='';
+  $('mplace').value='';$('mstart').value='';$('mend').value='';$('mhours').value='';$('mincome').value='';$('mpayment').value='';$('mnote').value='';$('mincomeHint').textContent='';
+  renderDayModalList();
 }
 function fillDayModal(e){
   modalEdit=e.id;
-  $('mplace').value=e.place||'';$('mstart').value=e.start||'';$('mend').value=e.end||'';$('mhours').value=e.hours||'';$('mincome').value=e.income||'';$('mpayment').value=e.payment||'';$('mnote').value=e.note||'';
+  $('mplace').value=e.place||'';$('mstart').value=e.start||'';$('mend').value=e.end||'';$('mhours').value=e.hours||'';$('mincome').value=e.income||'';$('mpayment').value=e.payment||'';$('mnote').value=e.note||'';$('mincomeHint').textContent='';
+  renderDayModalList();
 }
 function selectDayModal(id){let e=db.find(x=>x.id===id);if(e){fillDayModal(e);}}
 function newDayModalEntry(){clearDayModalFields();$('mplace').focus();}
 function saveDayModal(){
   let e={id:modalEdit||Date.now().toString(),date:modalDate,place:$('mplace').value.trim(),start:$('mstart').value||'',end:$('mend').value||'',hours:+$('mhours').value||0,income:+$('mincome').value||0,payment:+$('mpayment').value||0,note:$('mnote').value.trim()};
   if(!e.place&&!e.hours&&!e.income&&!e.payment&&!e.note){alert('حداقل یک مورد را وارد کنید.');return}
+  let wasEdit=!!modalEdit;
   if(modalEdit) db=db.map(x=>x.id===modalEdit?e:x); else db.push(e);
-  save(); renderAll(); renderDayModalList(); clearDayModalFields();
-  let latest=db.filter(x=>x.date===modalDate).slice(-1)[0]; if(latest) fillDayModal(latest);
-  renderCalendar();
+  save(); renderAll(); clearDayModalFields();
+  toast(wasEdit?'ویرایش شد':'ذخیره شد');
+}
+function deleteDayModal(){
+  if(!modalEdit)return;
+  if(!confirm('این مورد حذف شود؟'))return;
+  db=db.filter(x=>x.id!==modalEdit);
+  save(); renderAll(); clearDayModalFields();
+  toast('حذف شد');
 }
 function closeDayModal(ev){if(ev && ev.target!==$('dayModalBackdrop'))return;$('dayModalBackdrop').classList.add('hidden');modalDate='';modalEdit=null;}
 function moveMonth(n){view=addMonth(view.y,view.m,n);renderCalendar()}
@@ -278,7 +296,7 @@ function report(type){
     $('reportBox').innerHTML=`<div class="sectiontitle">گزارش سالانه</div><div class="calnav"><button class="secondary" onclick="reportMoveYear(-1)" aria-label="سال قبل">‹</button><strong>${faY(reportView.y)}</strong><button class="secondary" onclick="reportMoveYear(1)" aria-label="سال بعد">›</button></div><div class="actions no-print" style="justify-content:center;margin-top:6px"><button class="secondary todaybtn" onclick="reportShowCurrentYear()">سال جاری</button></div><hr>${box(a)}<div class="actions no-print"><button onclick="exportPdf('year')">ذخیره گزارش به PDF</button></div>`;
     return;
   }
-  $('reportBox').innerHTML=`<div class="sectiontitle">گزارش ${type==='day'?'امروز':'این هفته'}</div>${box(a)}<div class="actions no-print"><button onclick="exportPdf('month')">ذخیره گزارش به PDF</button></div>`;
+  $('reportBox').innerHTML=`<div class="sectiontitle">گزارش ${type==='day'?'امروز':'این هفته'}</div>${box(a)}<div class="actions no-print"><button onclick="exportPdf('${type}')">ذخیره گزارش به PDF</button></div>`;
 }
 function renderHome(){let a=period('day'),m=period('month'),all=db,i=sum(all,'income')-sum(all,'payment'),days=new Set(m.map(x=>x.date)).size,hours=sum(m,'hours'),income=sum(m,'income'),payment=sum(m,'payment');$('dashboardKpis').innerHTML=`<div class="home-kpi"><span>درآمد این ماه</span><b>${money(income)}</b></div><div class="home-kpi"><span>دریافتی این ماه</span><b>${money(payment)}</b></div><div class="home-kpi"><span>روزهای کاری</span><b>${fa(days)}</b></div><div class="home-kpi"><span>ساعت کار</span><b>${fa(hours)} ساعت</b></div>`;$('todayStats').innerHTML=box(a);$('monthStats').innerHTML=box(m);$('totalBalance').textContent=money(i);$('totalBalance').className='balance '+(i>=0?'positive':'negative');document.title=settings.name||'دفتر کار من';$('appTitle').textContent=settings.name||'دفتر کار من'}
 function buildFullBackupPayload(){
@@ -311,14 +329,15 @@ function showBackupText(){let ta=$('backupTextArea');ta.value=buildBackupPayload
 function copyBackupText(){let ta=$('backupTextArea');if(!ta.value.trim())ta.value=buildBackupPayload();ta.focus();ta.select();try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ta.value).then(()=>alert('متن پشتیبان کپی شد.')).catch(()=>{document.execCommand('copy');alert('متن پشتیبان کپی شد.')})}else{document.execCommand('copy');alert('متن پشتیبان کپی شد.')}}catch(e){alert('کپی خودکار انجام نشد؛ متن انتخاب شده است، خودت با نگه‌داشتن انگشت روی متن آن را کپی کن.')}}
 function restoreFromText(){let raw=($('backupTextArea').value||'').trim();if(!raw){alert('اول متن پشتیبان را در کادر پیست کن.');return}try{let x=JSON.parse(raw);if(!(Array.isArray(x.entries)||(x.workspaceEntries&&typeof x.workspaceEntries==='object')))throw 0;if(!confirm('اطلاعات فعلی برنامه (همه کارفرماها) با این متن پشتیبان جایگزین شود؟')){return}applyBackupPayload(x);applyTheme();renderAll();renderWorkspaceUI();alert('اطلاعات از روی متن بازیابی شد')}catch(e){alert('متن واردشده یک پشتیبان معتبر نیست.')}}
 function periodLabel(type){if(type==='day')return 'امروز';if(type==='week')return 'این هفته';if(type==='month')return jalaliMonthName(reportView.y,reportView.m);if(type==='year')return 'سال '+faY(reportView.y);return 'همه رکوردها'}
-function exportPdf(type='all'){let a=type==='all'?[...db]:period(type),nowJ=isoToJ(today()),periodTitle=periodLabel(type),rows=a.slice().sort((x,y)=>x.date.localeCompare(y.date)).map(x=>`<tr><td>${fmt(x.date)}</td><td>${escapeHtml(x.place||'')}</td><td>${fa(x.hours)}</td><td>${money(x.income)}</td><td>${money(x.payment)}</td><td>${escapeHtml(x.note||'')}</td></tr>`).join('');let w=window.open('','_blank');if(!w){alert('مرورگر اجازه باز کردن پنجره چاپ را نداده است.');return}w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>پشتیبان PDF - ${escapeHtml(settings.name||'دفتر کار من')}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#111}h1{font-size:22px}p{color:#555}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #ccc;padding:8px;text-align:right;font-size:11px}th{background:#f1f5f9}.summary{margin:15px 0;padding:12px;border:1px solid #ddd;border-radius:8px}@media print{.noprint{display:none}}</style></head><body><h1>${escapeHtml(settings.name||'دفتر کار من')} — گزارش ${escapeHtml(periodTitle)}</h1><p>تاریخ تهیه: ${nowJ}</p><div class="summary">${box(a)}</div><table><thead><tr><th>تاریخ</th><th>محل کار</th><th>ساعت</th><th>درآمد</th><th>دریافتی</th><th>یادداشت</th></tr></thead><tbody>${rows||'<tr><td colspan="6">رکوردی برای این ماه ثبت نشده است.</td></tr>'}</tbody></table><p class="noprint">از پنجره چاپ، گزینه «Save as PDF» را انتخاب کنید.</p><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);w.document.close()}
-function saveSettings(){settings.name=$('appName').value.trim()||'دفتر کار من';localStorage.setItem(S,JSON.stringify(settings));applyTheme();renderAll();alert('تنظیمات ذخیره شد')}
+function exportPdf(type='all'){let a=type==='all'?[...db]:period(type),nowJ=isoToJ(today()),periodTitle=periodLabel(type),rows=a.slice().sort((x,y)=>x.date.localeCompare(y.date)).map(x=>`<tr><td>${fmt(x.date)}</td><td>${escapeHtml(x.place||'')}</td><td>${fa(x.hours)}</td><td>${money(x.income)}</td><td>${money(x.payment)}</td><td>${escapeHtml(x.note||'')}</td></tr>`).join('');let w=window.open('','_blank');if(!w){alert('مرورگر اجازه باز کردن پنجره چاپ را نداده است.');return}w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>پشتیبان PDF - ${escapeHtml(settings.name||'دفتر کار من')}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#111}h1{font-size:22px}p{color:#555}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #ccc;padding:8px;text-align:right;font-size:11px}th{background:#f1f5f9}.summary{margin:15px 0;padding:12px;border:1px solid #ddd;border-radius:8px}@media print{.noprint{display:none}}</style></head><body><h1>${escapeHtml(settings.name||'دفتر کار من')} — گزارش ${escapeHtml(periodTitle)}</h1><p>تاریخ تهیه: ${nowJ}</p><div class="summary">${box(a)}</div><table><thead><tr><th>تاریخ</th><th>محل کار</th><th>ساعت</th><th>درآمد</th><th>دریافتی</th><th>یادداشت</th></tr></thead><tbody>${rows||'<tr><td colspan="6">رکوردی برای این بازه ثبت نشده است.</td></tr>'}</tbody></table><p class="noprint">از پنجره چاپ، گزینه «Save as PDF» را انتخاب کنید.</p><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);w.document.close()}
+function saveSettings(){settings.name=$('appName').value.trim()||'دفتر کار من';localStorage.setItem(S,JSON.stringify(settings));applyTheme();renderAll();toast('تنظیمات ذخیره شد')}
 function setTheme(t){settings.theme=t;localStorage.setItem(S,JSON.stringify(settings));applyTheme()}
 function applyTheme(){document.body.classList.remove('theme-dark','theme-blue','theme-green','theme-auto');let t=settings.theme||'light';if(t!=='light')document.body.classList.add('theme-'+t);document.querySelectorAll('.theme-btn').forEach(b=>b.classList.remove('selected'));let b=document.querySelector('.theme-'+t+'.theme-btn');if(b)b.classList.add('selected');let meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=t==='dark'?'#020617':t==='blue'?'#1e3a8a':t==='green'?'#166534':'#111827'}
 function currentWorkspaceName(){let w=settings.workspaces.find(x=>x.id===settings.activeWorkspace);return w?w.name:''}
 function renderWorkspaceUI(){
   if($('workspaceSelect'))$('workspaceSelect').innerHTML=settings.workspaces.map(w=>`<option value="${w.id}" ${w.id===settings.activeWorkspace?'selected':''}>${escapeHtml(w.name)}</option>`).join('');
   if($('appSub'))$('appSub').textContent='کارفرما/پروژه فعال: '+(currentWorkspaceName()||'-');
+  renderWageUI();
 }
 function switchWorkspace(id){
   if(!settings.workspaces.some(w=>w.id===id))return;
@@ -355,6 +374,31 @@ function deleteWorkspace(){
 function wipe(){if(confirm('همه اطلاعات این کارفرما/پروژه برای همیشه حذف شود؟')){localStorage.removeItem(wsKey(settings.activeWorkspace));db=[];renderAll()}}
 function renderAll(){renderWorkspaceUI();renderHome();renderCalendar();renderEntries();if(!$('reports').classList.contains('hidden'))report('month')}
 
+function toast(m){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';document.body.appendChild(t)}t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800)}
+const faD=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(n);
+function activeWs(){return settings.workspaces.find(x=>x.id===settings.activeWorkspace)||{}}
+function dailyWage(){return +activeWs().dailyWage||0}
+function roundIncome(n){return n>=10000?Math.floor(n/10000)*10000:Math.round(n)}
+function calcIncome(h){let d=dailyWage();if(!d||!h)return 0;let reg=Math.min(h,8),ot=Math.max(h-8,0);return roundIncome(d*(reg/8+ot/6))}
+function autoIncome(hoursId){
+  let h=+$(hoursId).value,incId=hoursId.replace('hours','income'),hint=$(incId+'Hint'),d=dailyWage();
+  if(!d){hint.textContent='حقوق روزانه در تنظیمات ثبت نشده؛ درآمد را دستی بنویس.';return}
+  if(!h){hint.textContent='';return}
+  $(incId).value=calcIncome(h);
+  let ot=Math.max(h-8,0);
+  hint.textContent=h<8?`کمتر از یک روز کامل (${faD(h)} از ۸ ساعت)`:`۱ روز`+(ot?` + ${faD(ot)} ساعت اضافه‌کار (${faD(ot/6)} روز)`:'');
+}
+function renderWageUI(){
+  if(!$('wDaily'))return;let d=dailyWage();
+  $('wDaily').value=d||'';$('wMonthly').value=d?d*30:'';wageHint();
+}
+function wageHint(){let d=+$('wDaily').value||0;$('wHint').textContent=d?`ساعت عادی: ${money(roundIncome(d/8))} · ساعت اضافه‌کار: ${money(roundIncome(d/6))}`:''}
+function wageSync(from){
+  if(from==='d')$('wMonthly').value=Math.round((+$('wDaily').value||0)*30)||'';
+  else $('wDaily').value=Math.round((+$('wMonthly').value||0)/30)||'';
+  wageHint();
+}
+function saveWage(){let w=activeWs();w.dailyWage=Math.max(0,Math.round(+$('wDaily').value||0));localStorage.setItem(S,JSON.stringify(settings));renderWageUI();toast('حقوق ذخیره شد')}
 let pickerView=currentJ();
 function openJalaliPicker(){
   let cur=$('fdate').value?toEn($('fdate').value).split('/').map(Number):null;
@@ -369,5 +413,6 @@ function renderJalaliPicker(){let y=pickerView.y,m=pickerView.m;$('pickerMonthTi
 
 $('fdate')?.addEventListener('change',()=>{let iso=jToIso($('fdate').value);if(iso)$('fdateIso').value=iso});
 applyTheme();renderAll();show('home');
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 </script></body></html>
